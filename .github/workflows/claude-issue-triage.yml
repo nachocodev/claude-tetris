@@ -2,7 +2,7 @@ name: Claude Issue Triage
 
 on:
   issues:
-    types: [opened]
+    types: [opened, edited]
 
 concurrency:
   group: issue-triage-${{ github.event.issue.number }}
@@ -10,8 +10,15 @@ concurrency:
 
 jobs:
   triage:
-    # Ignora issues creados por bots para evitar bucles
-    if: github.event.issue.user.type != 'Bot'
+    # Evita bucles: ignora issues y ediciones hechas por bots.
+    # Las ediciones que hace este workflow con GITHUB_TOKEN no disparan nuevos runs.
+    # En 'edited' solo corre si cambió el título o el cuerpo (no labels, etc.).
+    if: |
+      github.event.issue.user.type != 'Bot' &&
+      github.event.sender.type != 'Bot' &&
+      (github.event.action == 'opened' ||
+       github.event.changes.title != null ||
+       github.event.changes.body != null)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -38,6 +45,7 @@ jobs:
           prompt: |
             Eres el triador de issues del repositorio ${{ github.repository }}.
             Analiza el issue #${{ github.event.issue.number }}.
+            Evento: `${{ github.event.action }}` (opened = issue nuevo, edited = el autor modificó título o cuerpo).
 
             Contexto del proyecto: lee CLAUDE.md y el código fuente (index.html, style.css, game.js)
             para entender la arquitectura antes de diagnosticar.
@@ -49,6 +57,8 @@ jobs:
             4. Revisa el código relevante con Read/Grep/Glob para localizar la causa probable.
             5. Asigna labels SOLO de los existentes en el repositorio:
                `gh issue edit ${{ github.event.issue.number }} --add-label "label1,label2"`.
+               - Si el evento es `edited`, revalida los labels actuales: quita con `--remove-label`
+                 los que ya no apliquen tras la modificación y añade los nuevos.
                - Tipo: bug, enhancement, documentation, question, accessibility.
                - Usa `duplicate` solo si encontraste un duplicado claro (y enlázalo en el diagnóstico).
                - Usa `good first issue` si el cambio es pequeño y acotado.
@@ -58,6 +68,11 @@ jobs:
                - Escribe el cuerpo completo (original + diagnóstico) en `.triage_issue_body.md` con Write.
                - Ejecuta `gh issue edit ${{ github.event.issue.number }} --body-file .triage_issue_body.md`.
                - Si el cuerpo ya contiene `<!-- claude-triage -->`, reemplaza esa sección en lugar de duplicarla.
+                 El texto original del autor es todo lo que está FUERA de esa sección.
+               - Si el evento es `edited`, rehaz el diagnóstico completo con el contenido actualizado
+                 y añade al final de la sección una línea `_Diagnóstico actualizado tras edición del issue._`.
+               - Si el evento es `edited` y el texto del autor no cambia el problema de forma relevante
+                 (ej. erratas o formato), conserva el diagnóstico y los labels tal como están y no edites nada.
 
             Formato de la sección a añadir (en español):
 
