@@ -4,17 +4,100 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - pale blue
-  '#ffb74d', // L - orange
-  '#9e9e9e', // N - tuerca (gris metálico)
-];
+// ---- Skins ----
+// Cada skin define su paleta (índices 1–8) y su función de dibujo de bloque.
+// Las funciones reciben coordenadas en píxeles; globalAlpha ya viene aplicado.
+
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+function drawRetro(c, px, py, s, color) {
+  c.fillStyle = color;
+  c.fillRect(px + 1, py + 1, s - 2, s - 2);
+  c.fillStyle = 'rgba(255,255,255,0.12)';
+  c.fillRect(px + 1, py + 1, s - 2, 4);
+}
+
+function drawNeon(c, px, py, s, color) {
+  const a = c.globalAlpha;
+  c.shadowColor = color;
+  c.shadowBlur = 14;
+  c.globalAlpha = a * 0.25;
+  c.fillStyle = color;
+  c.fillRect(px + 3, py + 3, s - 6, s - 6);
+  c.globalAlpha = a;
+  c.strokeStyle = color;
+  c.lineWidth = 2;
+  c.strokeRect(px + 3, py + 3, s - 6, s - 6);
+  c.shadowBlur = 0;
+  c.fillStyle = 'rgba(255,255,255,0.7)';
+  c.fillRect(px + s / 2 - 2, py + s / 2 - 2, 4, 4);
+}
+
+function drawPastel(c, px, py, s, color) {
+  roundRectPath(c, px + 2, py + 2, s - 4, s - 4, 7);
+  c.fillStyle = color;
+  c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.55)';
+  c.lineWidth = 1.5;
+  c.stroke();
+  roundRectPath(c, px + 6, py + 5, s / 2 - 4, 5, 2.5);
+  c.fillStyle = 'rgba(255,255,255,0.45)';
+  c.fill();
+}
+
+function drawPixel(c, px, py, s, color) {
+  const p = s / 6; // rejilla 6×6 de "píxeles"
+  const cell = (i, j, style) => { c.fillStyle = style; c.fillRect(px + i * p, py + j * p, p, p); };
+  c.fillStyle = color;
+  c.fillRect(px, py, s, s);
+  for (let k = 0; k < 6; k++) {
+    if (k < 5) { cell(k, 0, 'rgba(255,255,255,0.4)'); cell(0, k, 'rgba(255,255,255,0.4)'); }
+    if (k > 0) { cell(k, 5, 'rgba(0,0,0,0.35)'); cell(5, k, 'rgba(0,0,0,0.35)'); }
+  }
+  // textura interior: dithering + brillo
+  for (let j = 1; j < 5; j++)
+    for (let i = 1; i < 5; i++)
+      if ((i + j) % 2 === 0 && i + j > 3) cell(i, j, 'rgba(0,0,0,0.12)');
+  cell(1, 1, 'rgba(255,255,255,0.6)');
+  c.strokeStyle = 'rgba(0,0,0,0.5)';
+  c.lineWidth = 1;
+  c.strokeRect(px + 0.5, py + 0.5, s - 1, s - 1);
+}
+
+const SKINS = {
+  retro: {
+    label: 'Retro',
+    draw: drawRetro,
+    colors: [null, '#4dd0e1', '#ffd54f', '#ba68c8', '#81c784', '#e57373', '#90caf9', '#ffb74d', '#9e9e9e'],
+  },
+  neon: {
+    label: 'Neon',
+    draw: drawNeon,
+    colors: [null, '#00f5ff', '#fff200', '#d400ff', '#39ff14', '#ff1744', '#2979ff', '#ff9100', '#e0e0e0'],
+  },
+  pastel: {
+    label: 'Pastel',
+    draw: drawPastel,
+    colors: [null, '#a8e6ef', '#fdf1a7', '#d7b8f3', '#b9e8c4', '#f6b5c0', '#b8cff5', '#fdd2a8', '#cfc8d6'],
+  },
+  pixel: {
+    label: 'Pixel art',
+    draw: drawPixel,
+    colors: [null, '#3cbcfc', '#f8b800', '#9878f8', '#58d854', '#f83800', '#0058f8', '#fc7460', '#7c7c7c'],
+  },
+};
+
+const DEFAULT_SKIN = 'retro';
+let skin = SKINS[DEFAULT_SKIN];
+// Índices: I cyan, O amarillo, T púrpura, S verde, Z rojo, J azul, L naranja, N tuerca (gris)
 
 const PIECES = [
   null,
@@ -160,14 +243,10 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  skin.draw(context, x * size, y * size, size, skin.colors[colorIndex]);
+  context.restore();
 }
 
 function drawGrid() {
@@ -278,6 +357,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return; // no mover piezas al navegar el selector
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -327,6 +407,39 @@ themeToggle.addEventListener('click', () => {
   const isLight = !document.body.classList.contains('light-mode');
   applyTheme(isLight);
   localStorage.setItem('tetris-theme', isLight ? 'light' : 'dark');
+  redraw();
+});
+
+// ---- Selector de skin ----
+const skinSelect = document.getElementById('skin-select');
+
+for (const [key, def] of Object.entries(SKINS)) {
+  const opt = document.createElement('option');
+  opt.value = key;
+  opt.textContent = def.label;
+  skinSelect.appendChild(opt);
+}
+
+function redraw() {
+  if (!board || !current) return;
+  draw();
+  drawNext();
+}
+
+function applySkin(name) {
+  if (!SKINS[name]) name = DEFAULT_SKIN;
+  skin = SKINS[name];
+  for (const key of Object.keys(SKINS)) document.body.classList.toggle(`skin-${key}`, key === name);
+  skinSelect.value = name;
+  redraw();
+}
+
+applySkin(localStorage.getItem('tetris-skin'));
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  localStorage.setItem('tetris-skin', skinSelect.value);
+  skinSelect.blur(); // devolver el teclado al juego
 });
 
 init();
