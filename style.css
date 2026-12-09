@@ -38,6 +38,50 @@ body.light-mode {
   --toggle-text: #3a3a6a;
 }
 
+/* ---- Skins ---- (después de light-mode: Neon fuerza fondo negro) */
+body.skin-neon {
+  --bg: #000;
+  --canvas-bg: #000;
+  --border: #1b1b2e;
+  --grid-line: #0d0d18;
+  --label: #6a6a9a;
+  --controls-text: #888;
+  --kbd-bg: #0b0b16;
+  --kbd-border: #2a2a4a;
+  --kbd-text: #aaa;
+  --overlay-bg: rgba(0, 0, 0, 0.75);
+}
+
+body.skin-neon .game-title {
+  color: #00f5ff;
+  text-shadow: 0 0 8px #00f5ff, 0 0 24px rgba(0, 245, 255, 0.7);
+}
+
+body.skin-neon #board {
+  box-shadow: 0 0 30px rgba(0, 245, 255, 0.15);
+}
+
+body.skin-pastel .game-title {
+  color: #d7b8f3;
+  text-shadow: 0 0 16px rgba(215, 184, 243, 0.5);
+}
+
+body.skin-pastel #board,
+body.skin-pastel #next-canvas {
+  border-radius: 12px;
+}
+
+body.skin-pixel #board,
+body.skin-pixel #next-canvas {
+  border-radius: 0;
+  border-width: 3px;
+  image-rendering: pixelated;
+}
+
+body.skin-pixel .game-title {
+  text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -149,6 +193,24 @@ body {
   background: var(--canvas-bg);
   border-radius: 4px;
   transition: background 0.25s, border-color 0.25s;
+}
+
+.skin-select {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  color: var(--kbd-text);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  padding: 4px 6px;
+  cursor: pointer;
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+
+.skin-select:hover,
+.skin-select:focus {
+  border-color: #7aa2f7;
+  outline: none;
 }
 
 /* ---- Controles ---- */

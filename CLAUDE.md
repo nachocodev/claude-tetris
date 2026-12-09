@@ -34,6 +34,7 @@ Three files, no framework, no bundler:
 | Pause menu | `pauseGame()`/`resumeGame()`, `handleMenuKey()`; `startLevel` (1–10, `localStorage` `tetris-start-level`) copied to `baseLevel` in `init()` |
 | Input lock | `heldKeys`/`blockedKeys` — keys held at resume/restart are ignored until keyup |
 | Ghost piece | `ghostY()` — projects current piece down until collision; drawn at `globalAlpha = 0.2` |
+| Skins | `SKINS` — `{ label, colors[1–8], draw(ctx, px, py, size, color) }`; `applySkin(name)` swaps `skin`, toggles `body.skin-<name>`, redraws; persisted in `localStorage['tetris-skin']` |
 | State flags | `paused`, `gameOver`, `animId` (RAF handle) |
 
 ### Game flow
@@ -42,4 +43,4 @@ Three files, no framework, no bundler:
 
 ## Tunable constants (top of game.js)
 
-`COLS` (10), `ROWS` (20), `BLOCK` (30 px), `COLORS` (array indexed 1–7), `LINE_SCORES`. If you change `COLS`/`ROWS`/`BLOCK`, update the canvas `width`/`height` attributes in `index.html` to match (`COLS×BLOCK` and `ROWS×BLOCK`).
+`COLS` (10), `ROWS` (20), `BLOCK` (30 px), per-skin `colors` (array indexed 1–8, inside `SKINS`), `LINE_SCORES`. If you change `COLS`/`ROWS`/`BLOCK`, update the canvas `width`/`height` attributes in `index.html` to match (`COLS×BLOCK` and `ROWS×BLOCK`).
