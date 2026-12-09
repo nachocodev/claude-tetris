@@ -42,6 +42,20 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Skins** seleccionables desde el panel lateral (ver [Skins](#skins)).
+
+### Skins
+
+El selector **SKIN** del panel lateral cambia la apariencia completa de las piezas al instante, sin recargar la página (también en pausa o tras el Game Over):
+
+| Skin          | Aspecto                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| **Retro**     | Bloques cuadrados y colores planos (estilo original). Es la skin por defecto.             |
+| **Neón**      | Fondo negro y efecto _glow_ con `shadowBlur` del canvas.                                   |
+| **Pastel**    | Colores suaves y bordes redondeados dibujados a mano con `arcTo`.                          |
+| **Pixel art** | Patrón de textura tramada y bisel claro/oscuro dibujado sobre cada bloque.                 |
+
+La preferencia se guarda en `localStorage` (clave `tetris-skin`) y es compatible con el tema claro/oscuro. Cada skin se define en el objeto `SKINS` de `game.js` con su paleta (`colors`, alineada por índice con `PIECES`) y su función `drawBlock`; `drawBlock()` delega siempre en la skin activa.
 
 ---
 
@@ -97,7 +111,7 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza, el selector de skin y la lista de controles.
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`
