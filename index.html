@@ -62,6 +62,25 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+
+        <!-- Récords (game over) -->
+        <div id="gameover-records" class="records hidden">
+          <p id="records-message" class="records-message"></p>
+          <form id="name-form" class="name-form hidden" autocomplete="off">
+            <label for="player-name" class="label">TU NOMBRE</label>
+            <div class="name-row">
+              <input id="player-name" type="text" maxlength="12" placeholder="Jugador" spellcheck="false" />
+              <button type="submit" id="save-record-btn" class="records-btn">Guardar</button>
+            </div>
+          </form>
+          <table class="records-table">
+            <thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th></tr></thead>
+            <tbody id="gameover-records-body"></tbody>
+          </table>
+          <p class="records-stats" id="gameover-records-stats"></p>
+          <button type="button" class="records-btn records-reset-btn" data-reset-records>Borrar récords</button>
+        </div>
+
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
@@ -87,6 +106,21 @@
           </div>
           <span class="start-level-hint">Se aplica en la próxima partida</span>
         </div>
+      </div>
+    </div>
+
+    <!-- Pantalla de inicio con récords -->
+    <div id="start-screen" class="overlay">
+      <div class="overlay-box records">
+        <p class="start-title">TETRIS</p>
+        <p class="label">MEJORES PUNTUACIONES</p>
+        <table class="records-table">
+          <thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th></tr></thead>
+          <tbody id="start-records-body"></tbody>
+        </table>
+        <p class="records-stats" id="start-records-stats"></p>
+        <button type="button" id="play-btn">Jugar</button>
+        <button type="button" class="records-btn records-reset-btn" data-reset-records>Borrar récords</button>
       </div>
     </div>
   </div>

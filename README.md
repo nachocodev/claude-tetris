@@ -13,6 +13,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
 - [Tetris](#tetris)
   - [Tabla de contenidos](#tabla-de-contenidos)
   - [Qué hace el proyecto](#qué-hace-el-proyecto)
+  - [Récords](#récords)
   - [Cómo ejecutar el juego](#cómo-ejecutar-el-juego)
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
@@ -44,6 +45,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Menú de pausa** (`P` o `Esc`) con opciones para reanudar, reiniciar sin recargar, ver los controles y elegir el **nivel inicial** (1–10) de la próxima partida; se guarda en `localStorage`.
 - **Game Over** con opción de reinicio.
 - **Skins** seleccionables desde el panel lateral (ver [Skins](#skins)).
+- **Tabla de récords local** (ver [Récords](#récords)).
 
 ### Skins
 
@@ -57,6 +59,20 @@ El selector **SKIN** del panel lateral cambia la apariencia completa de las piez
 | **Pixel art** | Patrón de textura tramada y bisel claro/oscuro dibujado sobre cada bloque.                 |
 
 La preferencia se guarda en `localStorage` (clave `tetris-skin`) y es compatible con el tema claro/oscuro. Cada skin se define en el objeto `SKINS` de `game.js` con su paleta (`colors`, alineada por índice con `PIECES`) y su función `drawBlock`; `drawBlock()` delega siempre en la skin activa.
+
+---
+
+## Récords
+
+Las mejores puntuaciones se guardan en el navegador con `localStorage` (no hay servidor):
+
+- **Top 5** con nombre del jugador, puntos, líneas y mejor combo de la partida.
+- Al cargar la página aparece una **pantalla de inicio** con la tabla, el **mejor combo** y las **líneas máximas** conseguidas. El juego empieza al pulsar **Jugar**.
+- En el **Game Over**, si la puntuación entra en el top 5 se pide el nombre (máx. 12 caracteres; se recuerda el último usado). Se guarda con **Guardar** o `Enter`, y la fila nueva aparece **resaltada** junto al mensaje _¡Nuevo récord!_ o _¡Entraste al top 5!_. Si se pulsa **Reiniciar** o se cierra la página sin guardar, el récord se guarda igualmente con el nombre escrito.
+- **Combo**: número de piezas consecutivas que, al fijarse, eliminan al menos una línea.
+- El botón **Borrar récords** (en la pantalla de inicio y en el Game Over) elimina la tabla tras pedir confirmación.
+
+Claves usadas: `tetris-records` (tabla, mejor combo y líneas máximas) y `tetris-player-name` (último nombre).
 
 ---
 
