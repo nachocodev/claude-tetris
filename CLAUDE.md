@@ -36,8 +36,12 @@ Three files, no framework, no bundler:
 
 ### Game flow
 
-`init()` → `spawn()` → `requestAnimationFrame(loop)`. Each frame: accumulate dt → auto-drop or `lockPiece()` → `draw()`. `lockPiece()` = `merge()` + `clearLines()` + `spawn()`. If `spawn()` immediately collides → `endGame()`.
+On load `showStartScreen()` shows the overlay with records; "Jugar" calls `init()` → `spawn()` → `requestAnimationFrame(loop)`. Each frame: accumulate dt → auto-drop or `lockPiece()` → `draw()`. `lockPiece()` = `merge()` + `clearLines()` + `spawn()`. If `spawn()` immediately collides → `endGame()`.
 
 ## Tunable constants (top of game.js)
 
 `COLS` (10), `ROWS` (20), `BLOCK` (30 px), `COLORS` (array indexed 1–7), `LINE_SCORES`. If you change `COLS`/`ROWS`/`BLOCK`, update the canvas `width`/`height` attributes in `index.html` to match (`COLS×BLOCK` and `ROWS×BLOCK`).
+
+## Records (localStorage)
+
+Key `tetris-records` = `{ scores: [{name, score, lines}] (top 5), bestCombo, maxLines }`, validated in `loadRecords()`. Last player name in `tetris-player-name`. Combo = consecutive locks that clear ≥1 line (`combo`/`maxCombo`). `endGame()` updates bests and, if the score enters the top 5, asks for a name before showing `Reiniciar`.
