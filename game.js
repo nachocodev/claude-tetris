@@ -108,7 +108,7 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
+    level = initialLevel + Math.floor(lines / 10);
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
@@ -224,20 +224,6 @@ function endGame() {
   overlay.classList.remove('hidden');
 }
 
-function togglePause() {
-  if (gameOver) return;
-  paused = !paused;
-  if (!paused) {
-    lastTime = performance.now();
-    loop(lastTime);
-  } else {
-    cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
-  }
-}
-
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
@@ -259,16 +245,20 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  initialLevel = startLevel;
+  level = initialLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  resumeGuardUntil = 0;
+  guardedKeys.clear();
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  hidePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
@@ -279,8 +269,13 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     skinSelect.blur();
   }
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if ((e.code === 'KeyP' || e.code === 'Escape') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (paused) { handlePauseMenuKey(e); return; }
+  if (gameOver || isInputGuarded(e)) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -444,5 +439,152 @@ skinSelect.addEventListener('change', () => {
   localStorage.setItem('tetris-skin', skinSelect.value);
   skinSelect.blur();
 });
+
+// ---- Menú de pausa ----
+const START_LEVEL_KEY = 'tetris-start-level';
+const MIN_START_LEVEL = 1;
+const MAX_START_LEVEL = 10;
+const RESUME_GUARD_MS = 150;
+
+const pauseMenu = document.getElementById('pause-menu');
+const pauseResumeBtn = document.getElementById('pause-resume');
+const pauseRestartBtn = document.getElementById('pause-restart');
+const pauseControlsBtn = document.getElementById('pause-controls-btn');
+const pauseControlsList = document.getElementById('pause-controls');
+const startLevelRow = document.getElementById('start-level-row');
+const startLevelValue = document.getElementById('start-level-value');
+const startLevelDec = document.getElementById('start-level-dec');
+const startLevelInc = document.getElementById('start-level-inc');
+
+// startLevel es la preferencia (persistida); initialLevel es el nivel con el
+// que empezó la partida en curso y no cambia hasta el siguiente init().
+let startLevel = loadStartLevel();
+let initialLevel = startLevel;
+// Tras reanudar se ignoran las teclas de juego durante RESUME_GUARD_MS, y las
+// auto-repeticiones de las teclas que ya estaban pulsadas al reanudar hasta
+// que se sueltan, para que una tecla mantenida no mueva la pieza.
+let resumeGuardUntil = 0;
+const heldKeys = new Set();
+const guardedKeys = new Set();
+
+function loadStartLevel() {
+  const n = parseInt(localStorage.getItem(START_LEVEL_KEY), 10);
+  return Number.isInteger(n) && n >= MIN_START_LEVEL && n <= MAX_START_LEVEL ? n : MIN_START_LEVEL;
+}
+
+function setStartLevel(n) {
+  startLevel = Math.min(MAX_START_LEVEL, Math.max(MIN_START_LEVEL, n));
+  localStorage.setItem(START_LEVEL_KEY, String(startLevel));
+  renderStartLevel();
+}
+
+function renderStartLevel() {
+  startLevelValue.textContent = startLevel;
+  startLevelDec.disabled = startLevel <= MIN_START_LEVEL;
+  startLevelInc.disabled = startLevel >= MAX_START_LEVEL;
+}
+
+function armResumeGuard() {
+  resumeGuardUntil = performance.now() + RESUME_GUARD_MS;
+  guardedKeys.clear();
+  heldKeys.forEach(code => guardedKeys.add(code));
+}
+
+function isInputGuarded(e) {
+  if (performance.now() < resumeGuardUntil) return true;
+  if (!guardedKeys.has(e.code)) return false;
+  // Una pulsación nueva (no auto-repetición) significa que la tecla se soltó.
+  if (!e.repeat) { guardedKeys.delete(e.code); return false; }
+  return true;
+}
+
+function showPauseMenu() {
+  pauseControlsList.classList.add('hidden');
+  pauseControlsBtn.setAttribute('aria-expanded', 'false');
+  renderStartLevel();
+  pauseMenu.classList.remove('hidden');
+  pauseResumeBtn.focus();
+}
+
+function hidePauseMenu() {
+  if (pauseMenu.contains(document.activeElement)) document.activeElement.blur();
+  pauseMenu.classList.add('hidden');
+}
+
+function togglePause() {
+  if (gameOver) return;
+  if (paused) resumeGame();
+  else pauseGame();
+}
+
+function pauseGame() {
+  if (paused || gameOver) return;
+  paused = true;
+  cancelAnimationFrame(animId);
+  showPauseMenu();
+}
+
+function resumeGame() {
+  if (!paused) return;
+  paused = false;
+  hidePauseMenu();
+  // dropAccum se conserva (no se reinicia) para que pausar repetidamente no
+  // impida que la pieza caiga; basta con descontar el tiempo en pausa.
+  lastTime = performance.now();
+  armResumeGuard();
+  cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
+}
+
+function restartFromMenu() {
+  init();
+  armResumeGuard();
+}
+
+function handlePauseMenuKey(e) {
+  const items = [...pauseMenu.querySelectorAll('.pause-item')];
+  const idx = items.indexOf(document.activeElement);
+  switch (e.code) {
+    case 'ArrowDown':
+    case 'ArrowUp': {
+      e.preventDefault();
+      const step = e.code === 'ArrowDown' ? 1 : -1;
+      const nextIdx = idx === -1 ? 0 : (idx + step + items.length) % items.length;
+      items[nextIdx].focus();
+      break;
+    }
+    case 'Tab': {
+      // Mantener el foco dentro del menú (diálogo modal).
+      e.preventDefault();
+      const step = e.shiftKey ? -1 : 1;
+      const nextIdx = idx === -1 ? 0 : (idx + step + items.length) % items.length;
+      items[nextIdx].focus();
+      break;
+    }
+    case 'ArrowLeft':
+    case 'ArrowRight':
+      if (startLevelRow.contains(document.activeElement)) {
+        e.preventDefault();
+        setStartLevel(startLevel + (e.code === 'ArrowRight' ? 1 : -1));
+      }
+      break;
+  }
+}
+
+document.addEventListener('keydown', e => heldKeys.add(e.code), true);
+document.addEventListener('keyup', e => {
+  heldKeys.delete(e.code);
+  guardedKeys.delete(e.code);
+}, true);
+window.addEventListener('blur', () => heldKeys.clear());
+
+pauseResumeBtn.addEventListener('click', resumeGame);
+pauseRestartBtn.addEventListener('click', restartFromMenu);
+pauseControlsBtn.addEventListener('click', () => {
+  const hidden = pauseControlsList.classList.toggle('hidden');
+  pauseControlsBtn.setAttribute('aria-expanded', String(!hidden));
+});
+startLevelDec.addEventListener('click', () => { setStartLevel(startLevel - 1); startLevelRow.focus(); });
+startLevelInc.addEventListener('click', () => { setStartLevel(startLevel + 1); startLevelRow.focus(); });
 
 init();
