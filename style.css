@@ -415,3 +415,135 @@ kbd {
   display: flex;
   gap: 4px;
 }
+
+#restart-btn.hidden,
+.name-form.hidden,
+.records.hidden {
+  display: none;
+}
+
+/* ---- Nombre del jugador ---- */
+.name-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: #ffd54f;
+}
+
+.name-row {
+  display: flex;
+  gap: 6px;
+}
+
+.name-form input {
+  width: 140px;
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  color: var(--text);
+  user-select: text;
+}
+
+.name-form input:focus {
+  outline: none;
+  border-color: #7aa2f7;
+}
+
+.name-form button {
+  background: #ffd54f;
+  color: #0f0f17;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---- Tabla de récords ---- */
+.records {
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.records ol {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+}
+
+.records li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.records li.empty {
+  justify-content: center;
+  color: var(--controls-text);
+  font-size: 12px;
+}
+
+.rec-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-score {
+  color: #7aa2f7;
+}
+
+.records li.current {
+  background: rgba(255, 213, 79, 0.18);
+  outline: 1px solid #ffd54f;
+  color: #ffd54f;
+  font-weight: 700;
+}
+
+.records li.current .rec-score {
+  color: #ffd54f;
+}
+
+.records-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--controls-text);
+}
+
+.records-stats b {
+  color: #7aa2f7;
+}
+
+.records-stats .new-best,
+.records-stats .new-best b {
+  color: #ffd54f;
+}
+
+.records-stats .new-best::after {
+  content: ' ★';
+}
+
+.link-btn {
+  align-self: center;
+  background: none;
+  border: none;
+  color: #e57373;
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  text-decoration: underline;
+}
