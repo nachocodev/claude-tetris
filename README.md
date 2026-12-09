@@ -13,7 +13,6 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
 - [Tetris](#tetris)
   - [Tabla de contenidos](#tabla-de-contenidos)
   - [Qué hace el proyecto](#qué-hace-el-proyecto)
-  - [Récords](#récords)
   - [Cómo ejecutar el juego](#cómo-ejecutar-el-juego)
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
@@ -42,37 +41,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Menú de pausa** (`P` o `Esc`) con opciones para reanudar, reiniciar sin recargar, ver los controles y elegir el **nivel inicial** (1–10) de la próxima partida; se guarda en `localStorage`.
-- **Game Over** con opción de reinicio.
-- **Skins** seleccionables desde el panel lateral (ver [Skins](#skins)).
-- **Tabla de récords local** (ver [Récords](#récords)).
-
-### Skins
-
-El selector **SKIN** del panel lateral cambia la apariencia completa de las piezas al instante, sin recargar la página (también en pausa o tras el Game Over):
-
-| Skin          | Aspecto                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| **Retro**     | Bloques cuadrados y colores planos (estilo original). Es la skin por defecto.             |
-| **Neón**      | Fondo negro y efecto _glow_ con `shadowBlur` del canvas.                                   |
-| **Pastel**    | Colores suaves y bordes redondeados dibujados a mano con `arcTo`.                          |
-| **Pixel art** | Patrón de textura tramada y bisel claro/oscuro dibujado sobre cada bloque.                 |
-
-La preferencia se guarda en `localStorage` (clave `tetris-skin`) y es compatible con el tema claro/oscuro. Cada skin se define en el objeto `SKINS` de `game.js` con su paleta (`colors`, alineada por índice con `PIECES`) y su función `drawBlock`; `drawBlock()` delega siempre en la skin activa.
-
----
-
-## Récords
-
-Las mejores puntuaciones se guardan en el navegador con `localStorage` (no hay servidor):
-
-- **Top 5** con nombre del jugador, puntos, líneas y mejor combo de la partida.
-- Al cargar la página aparece una **pantalla de inicio** con la tabla, el **mejor combo** y las **líneas máximas** conseguidas. El juego empieza al pulsar **Jugar**.
-- En el **Game Over**, si la puntuación entra en el top 5 se pide el nombre (máx. 12 caracteres; se recuerda el último usado). Se guarda con **Guardar** o `Enter`, y la fila nueva aparece **resaltada** junto al mensaje _¡Nuevo récord!_ o _¡Entraste al top 5!_. Si se pulsa **Reiniciar** o se cierra la página sin guardar, el récord se guarda igualmente con el nombre escrito.
-- **Combo**: número de piezas consecutivas que, al fijarse, eliminan al menos una línea.
-- El botón **Borrar récords** (en la pantalla de inicio y en el Game Over) elimina la tabla tras pedir confirmación.
-
-Claves usadas: `tetris-records` (tabla, mejor combo y líneas máximas) y `tetris-player-name` (último nombre).
+- **Pausa** y **Game Over** con opción de reinicio.
 
 ---
 
@@ -115,8 +84,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Abrir / cerrar el menú de pausa   |
-| `Esc`     | Abrir / cerrar el menú de pausa   |
+| `P`       | Pausar / reanudar                 |
 
 ---
 
@@ -129,8 +97,8 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza, el selector de skin y la lista de controles.
-- Un overlay de **GAME OVER** y un menú de pausa (`#pause-menu`) con botones Reanudar / Reiniciar / Ver controles y el selector de nivel inicial.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Un overlay para los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`
 
@@ -147,7 +115,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: la partida empieza en el nivel inicial elegido en el menú de pausa (`localStorage['tetris-start-level']`, 1 por defecto) y sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
 ### Flujo del juego
@@ -165,9 +133,7 @@ init()
      ├─ draw()  (grid + tablero + ghost + pieza actual)
      └─ requestAnimationFrame(loop)
 
-   keydown → mover / rotar / soft-drop / hard-drop / menú de pausa (P / Esc)
-   menú abierto → loop detenido e inputs de juego bloqueados;
-                  al reanudar se ignoran teclas mantenidas hasta el siguiente keyup
+   keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
 Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
