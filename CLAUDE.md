@@ -2,30 +2,42 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project
+## Running the game
 
-Vanilla JS Tetris clone on HTML5 Canvas. Three source files (`index.html`, `style.css`, `game.js`), no dependencies, no `package.json`, no build step, no tests, no linter. README and in-game UI text are in Spanish; keep user-facing strings in Spanish.
-
-## Running
+No build step or dependencies. Open directly or serve with any static server:
 
 ```bash
-open index.html                 # direct (macOS)
-python3 -m http.server 8000     # or any static server, then http://localhost:8000
+open index.html                  # macOS direct open
+python3 -m http.server 8000      # then visit http://localhost:8000
 ```
 
-Verification is manual in the browser.
+## Architecture
 
-## Architecture (`game.js`)
+Three files, no framework, no bundler:
 
-- **Single global state.** All game state lives in module-level `let` variables (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `lastTime`, `dropAccum`, `dropInterval`, `animId`). `init()` resets all of them and is also the restart handler. Any new state must be reset in `init()`.
-- **Type = color index = cell value.** `PIECES[type]` matrices are filled with their own type number (1–7), which is also the index into `COLORS`. `merge()` copies those values into `board`, so `board[r][c]` is `0` (empty) or the piece type. Keep `PIECES` and `COLORS` index-aligned; index `0` is `null` in both.
-- **Collision is the single source of truth.** Movement, rotation (`tryRotate` with kicks `[0,-1,1,-2,2]`), gravity, soft/hard drop and the ghost piece (`ghostY`) all go through `collide(shape, x, y)`. Cells with `y < 0` are allowed (above the board).
-- **Lock pipeline:** `lockPiece()` → `merge()` → `clearLines()` (scoring, level, `dropInterval`) → `spawn()`. Game over is detected in `spawn()` when the new piece collides immediately.
-- **Loop:** `requestAnimationFrame`-driven `loop(ts)` accumulates `dropAccum` and steps gravity when it exceeds `dropInterval`; it redraws the whole board every frame. Pause/game over stop it via `cancelAnimationFrame(animId)`.
-- **Scoring:** `LINE_SCORES[cleared] * level`; hard drop +2/row, soft drop +1/row. Level = `floor(lines/10)+1`; `dropInterval = max(100, 1000 - (level-1)*90)`.
+- **`index.html`** — DOM structure: `<canvas id="board">` (300×600px) for the playfield, `<canvas id="next-canvas">` (120×120px) for the preview, sidebar HUD (`#score`, `#lines`, `#level`), and a shared overlay `#overlay` for both PAUSE and GAME OVER states.
+- **`style.css`** — Dark/retro arcade theme; uses CSS variables, flexbox, and `backdrop-filter` on overlays.
+- **`game.js`** — All game logic (~305 lines, `'use strict'`, no modules).
 
-## Coupled values
+### game.js internals
 
-- `<canvas id="board">` size in `index.html` must equal `COLS*BLOCK` × `ROWS*BLOCK` (currently 300×600). Change both together.
-- `drawNext()` assumes a 4×4 preview grid at 30px, matching `<canvas id="next-canvas">` 120×120.
-- Key bindings live in the `keydown` listener and are mirrored in the controls list in `index.html` and the README table.
+| Concern | Key identifiers |
+|---|---|
+| Board state | `board` — `ROWS×COLS` matrix; `0` = empty, `1–7` = piece color index |
+| Piece representation | `{ type, shape, x, y }` where `shape` is a 2-D matrix |
+| Rotation | `rotateCW(shape)` — transpose + reverse; `tryRotate()` applies wall kicks `[0,±1,±2]` |
+| Collision | `collide(shape, ox, oy)` — checks bounds and board occupancy |
+| Game loop | `loop(ts)` via `requestAnimationFrame`; `dropAccum` tracks elapsed ms against `dropInterval` |
+| Line clear | `clearLines()` — iterates board bottom-up, splices full rows, prepends empty row |
+| Scoring | `LINE_SCORES = [0,100,300,500,800]` × `level`; hard drop +2/cell, soft drop +1/row |
+| Speed | `dropInterval = max(100, 1000 − (level−1) × 90)` ms; level = `floor(lines/10) + 1` |
+| Ghost piece | `ghostY()` — projects current piece down until collision; drawn at `globalAlpha = 0.2` |
+| State flags | `paused`, `gameOver`, `animId` (RAF handle) |
+
+### Game flow
+
+`init()` → `spawn()` → `requestAnimationFrame(loop)`. Each frame: accumulate dt → auto-drop or `lockPiece()` → `draw()`. `lockPiece()` = `merge()` + `clearLines()` + `spawn()`. If `spawn()` immediately collides → `endGame()`.
+
+## Tunable constants (top of game.js)
+
+`COLS` (10), `ROWS` (20), `BLOCK` (30 px), `COLORS` (array indexed 1–7), `LINE_SCORES`. If you change `COLS`/`ROWS`/`BLOCK`, update the canvas `width`/`height` attributes in `index.html` to match (`COLS×BLOCK` and `ROWS×BLOCK`).
