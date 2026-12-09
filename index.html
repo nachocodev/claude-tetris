@@ -52,7 +52,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
       </aside>
@@ -63,6 +63,30 @@
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-box">
+        <p id="pause-title" class="pause-title">PAUSA</p>
+        <button id="pause-resume" class="pause-btn pause-item">Reanudar</button>
+        <button id="pause-restart" class="pause-btn pause-item">Reiniciar</button>
+        <button id="pause-controls-btn" class="pause-btn pause-item" aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
+        <ul id="pause-controls" class="pause-controls hidden">
+          <li><span><kbd>←</kbd><kbd>→</kbd></span> mover</li>
+          <li><span><kbd>↑</kbd><kbd>X</kbd></span> rotar</li>
+          <li><span><kbd>↓</kbd></span> bajar</li>
+          <li><span><kbd>Space</kbd></span> caída</li>
+          <li><span><kbd>P</kbd><kbd>Esc</kbd></span> pausa</li>
+        </ul>
+        <div id="start-level-row" class="start-level pause-item" tabindex="0" aria-label="Nivel inicial (usa ← y → para cambiarlo)">
+          <span class="start-level-label">Nivel inicial</span>
+          <div class="start-level-picker">
+            <button id="start-level-dec" class="start-level-step" tabindex="-1" aria-label="Bajar nivel inicial">&#9664;</button>
+            <span id="start-level-value" class="start-level-value" aria-live="polite">1</span>
+            <button id="start-level-inc" class="start-level-step" tabindex="-1" aria-label="Subir nivel inicial">&#9654;</button>
+          </div>
+          <span class="start-level-hint">Se aplica en la próxima partida</span>
+        </div>
       </div>
     </div>
   </div>
